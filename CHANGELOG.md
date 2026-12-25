@@ -1,4 +1,8 @@
-# 更新记录
+﻿# 更新记录
+
+## 1.5.1 — 2026-12-25
+
+- 审核修复：熟悉度注入改用 extra_user_content_parts + mark_as_temp()，不再改写 system_prompt，不再破坏提示词缓存
 
 ## 1.5.0 — 2026-11-04
 - **熟悉度可以直接问**：新增 LLM 工具 `intimacy_lookup`
