@@ -10,6 +10,11 @@ from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.event.filter import EventMessageType
 from astrbot.api.star import Context, Star, StarTools
 
+try:
+    from astrbot.core.agent.message import TextPart
+except Exception:  # 老版本 AstrBot 没有这个模块时跳过注入
+    TextPart = None  # type: ignore[assignment]
+
 from .storage import IntimacyStore
 
 PLUGIN_NAME = "astrbot_plugin_intimacy"
@@ -196,9 +201,8 @@ class IntimacyStar(Star):
                 return
 
             if self._is_owner(event):
-                req.system_prompt = (
-                    (req.system_prompt or "")
-                    + "\n\n【熟悉度】对方是主人。亲密度：最高（永远，不随天数变化）。"
+                self._inject_block(
+                    req, "【熟悉度】对方是主人。亲密度：最高（永远，不随天数变化）。"
                 )
                 return
 
@@ -213,9 +217,23 @@ class IntimacyStar(Star):
                 parts.append(f"，共 {snap['count']} 条")
             parts.append(f"。当前熟悉度：{level}。")
             parts.append("按人设「关系与距离」那节调整距离，别越界，也别叫主人。")
-            req.system_prompt = (req.system_prompt or "") + "\n\n" + "".join(parts)
+            self._inject_block(req, "\n\n" + "".join(parts))
         except Exception as exc:
             logger.debug(f"[intimacy] 注入失败：{exc}")
+
+    def _inject_block(self, req, text: str) -> None:
+        """把内容作为临时的 extra_user_content_part 挂到请求上，不动 system_prompt。"""
+        if TextPart is None:
+            return
+        try:
+            part = TextPart(text=text).mark_as_temp()
+        except Exception:
+            part = TextPart(text=text)
+        parts = getattr(req, "extra_user_content_parts", None)
+        if parts is None:
+            parts = []
+            req.extra_user_content_parts = parts
+        parts.append(part)
 
     # ------------------------------------------------------------- 指令
     @filter.command("亲密度")
