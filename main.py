@@ -42,6 +42,11 @@ class IntimacyStar(Star):
         self._nick_cache: dict[str, str] = {}
         logger.info(f"[intimacy] 数据目录：{data_dir}")
 
+    async def initialize(self):
+        from .siblings import notice_once
+
+        notice_once(self.context)
+
     # ------------------------------------------------------------- 基础
     def _cfg(self, key: str, default=None):
         fallback = DEFAULTS.get(key, default)
